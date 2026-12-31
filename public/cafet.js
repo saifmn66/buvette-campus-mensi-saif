@@ -71,15 +71,21 @@ async function order() {
   const response = await fetch('/orders', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: currentEmail(), items, promoCode: promoCode === '' ? undefined : promoCode.toLowerCase() }),
+    // RG-06 : ne pas convertir le code promo en minuscules, sinon ETU10 devient etu10 et est refusé par l'API
+    // body: JSON.stringify({ email: currentEmail(), items, promoCode: promoCode === '' ? undefined : promoCode.toLowerCase() }),
+    body: JSON.stringify({ email: currentEmail(), items, promoCode: promoCode === '' ? undefined : promoCode }),
   });
   const body = await response.json();
   if (!response.ok) {
-    showMessage('Une erreur est survenue', 'error');
+    // Spécification page web : afficher le message d'erreur exact renvoyé par l'API au lieu d'un message générique
+    // showMessage('Une erreur est survenue', 'error');
+    showMessage(body.error, 'error');
     return;
   }
   showMessage(`Commande ${body.id} confirmée, total ${money(body.total)}`, 'ok');
   await loadMenu();
+  // Spécification page web : mettre à jour le solde affiché après une commande sans recharger la page
+  await refreshBalance();
 }
 
 document.getElementById('show-balance').addEventListener('click', refreshBalance);
