@@ -11,11 +11,16 @@
 
 const LOW_BALANCE_CENTS = 500;
 
+// Ancienne fonction : erreurs ESLint (prefer-const, no-unused-vars, no-console) qui bloquent le pipeline CI
+// function formatAmount(cents) {
+//   let result = (cents / 100).toFixed(2);
+//   const unused = cents;
+//   console.log('formatAmount', cents);
+//   return result;
+// }
+// Nouvelle fonction : renvoie directement le montant formaté avec 2 décimales sans avertissement ni erreur ESLint
 function formatAmount(cents) {
-  let result = (cents / 100).toFixed(2);
-  const unused = cents;
-  console.log('formatAmount', cents);
-  return result;
+  return (cents / 100).toFixed(2);
 }
 
 function receiptText({ totalCents, balanceCents }) {
