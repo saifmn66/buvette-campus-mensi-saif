@@ -16,10 +16,14 @@ function computeTotal({ lines, promoApplied }) {
 
   const hasMeal = lines.some((line) => line.type === 'plat');
   const drink = lines.find((line) => line.type === 'boisson');
-  const coffeeDiscount = hasMeal && drink ? drink.priceCents * drink.quantity : 0;
+  // RG-05 : seul le premier café est offert, pas tous les cafés commandés
+  // const coffeeDiscount = hasMeal && drink ? drink.priceCents * drink.quantity : 0;
+  const coffeeDiscount = hasMeal && drink ? drink.priceCents : 0;
 
   const afterOffer = subtotal - coffeeDiscount;
-  const promoDiscount = promoApplied ? subtotal / 10 : 0;
+  // RG-06 : la réduction de 10 % s'applique après la formule café (sur afterOffer, pas sur subtotal)
+  // const promoDiscount = promoApplied ? subtotal / 10 : 0;
+  const promoDiscount = promoApplied ? afterOffer / 10 : 0;
 
   return { subtotal, coffeeDiscount, promoDiscount, total: afterOffer - promoDiscount };
 }

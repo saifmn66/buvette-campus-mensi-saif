@@ -23,7 +23,9 @@ const { receiptText } = require('../domain/format');
 const MIN_TOPUP = 5;
 const MAX_TOPUP = 20;
 const MAX_BALANCE_CENTS = 50 * 100;
-const MAX_ARTICLES = 6;
+// RG-03 : maximum 5 articles par commande (et non 6)
+// const MAX_ARTICLES = 6;
+const MAX_ARTICLES = 5;
 const PROMO_CODE = 'ETU10';
 
 function normalizeEmail(email) {
@@ -36,13 +38,17 @@ function normalizeEmail(email) {
 function createCafeService({ repository, mailer }) {
   async function topUp({ email: rawEmail, amount }) {
     const email = normalizeEmail(rawEmail);
-    if (!Number.isInteger(amount) || amount <= MIN_TOPUP || amount > MAX_TOPUP) {
+    // RG-02 : le montant minimum de recharge (5 TND) est inclus (< au lieu de <=)
+    // if (!Number.isInteger(amount) || amount <= MIN_TOPUP || amount > MAX_TOPUP) {
+    if (!Number.isInteger(amount) || amount < MIN_TOPUP || amount > MAX_TOPUP) {
       throw new CafeError(400, 'Montant invalide');
     }
 
     const card = await repository.findCard(email);
     const newBalance = (card ? card.balanceCents : 0) + amount * 100;
-    if (newBalance >= MAX_BALANCE_CENTS) {
+    // RG-02 : un solde exactement égal à 50 TND est accepté (> au lieu de >=)
+    // if (newBalance >= MAX_BALANCE_CENTS) {
+    if (newBalance > MAX_BALANCE_CENTS) {
       throw new CafeError(409, 'Plafond du solde dépassé');
     }
 
@@ -54,7 +60,9 @@ function createCafeService({ repository, mailer }) {
     const email = normalizeEmail(rawEmail);
     const card = await repository.findCard(email);
     if (!card) {
-      throw new CafeError(400, 'Carte inconnue');
+      // RG-01 : une carte inconnue renvoie 404 (et non 400)
+      // throw new CafeError(400, 'Carte inconnue');
+      throw new CafeError(404, 'Carte inconnue');
     }
     return card;
   }
@@ -86,7 +94,9 @@ function createCafeService({ repository, mailer }) {
       if (!dish) {
         throw new CafeError(404, 'Plat inconnu');
       }
-      if (item.quantity >= dish.stock) {
+      // RG-04 : commander exactement le stock disponible est accepté (> au lieu de >=)
+      // if (item.quantity >= dish.stock) {
+      if (item.quantity > dish.stock) {
         throw new CafeError(409, 'Stock insuffisant');
       }
       lines.push({ dishId: dish.id, type: dish.type, priceCents: dish.priceCents, quantity: item.quantity });
@@ -117,10 +127,14 @@ function createCafeService({ repository, mailer }) {
       await mailer.send({
         to: card.email,
         subject: `Commande ${order.id} confirmée`,
-        text: receiptText({ totalCents: pricing.subtotal, balanceCents: card.balanceCents - pricing.total }),
+        // RG-08 : le reçu doit afficher le total payé après réductions (pricing.total, pas pricing.subtotal)
+        // text: receiptText({ totalCents: pricing.subtotal, balanceCents: card.balanceCents - pricing.total }),
+        text: receiptText({ totalCents: pricing.total, balanceCents: card.balanceCents - pricing.total }),
       });
     } catch {
-      emailSent = true;
+      // RG-08 : si l'envoi de l'e-mail échoue, la réponse doit indiquer emailSent: false
+      // emailSent = true;
+      emailSent = false;
     }
 
     return { id: order.id, email: card.email, total: pricing.total / 100, status: 'preparing', emailSent };
@@ -152,7 +166,9 @@ function createCafeService({ repository, mailer }) {
       throw new CafeError(409, 'Commande déjà annulée');
     }
     await repository.cancelOrder(id);
-    return { id, status: 'cancelled', refund: order.totalCents / 10 };
+    // RG-10 : les montants sont en centimes, il faut diviser par 100 (et non 10) pour obtenir des TND
+    // return { id, status: 'cancelled', refund: order.totalCents / 10 };
+    return { id, status: 'cancelled', refund: order.totalCents / 100 };
   }
 
   async function listOrders({ email }) {
