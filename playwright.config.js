@@ -8,7 +8,9 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
     // Sur votre poste : le navigateur Edge déjà installé.
     // Dans GitHub Actions (variable CI définie) : le Chromium installé par Playwright.
-    channel: process.env.CI ? undefined : 'msedge',
+    // channel: process.env.CI ? undefined : 'msedge',
+    // Sur ce poste Linux, Chrome est installé (msedge ne l'est pas)
+    channel: process.env.CI ? undefined : 'chrome',
   },
   webServer: {
     command: 'npm start',
