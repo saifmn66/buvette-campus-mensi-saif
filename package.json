@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "jest --passWithNoTests",
+    "test:unit": "jest tests/unit",
+    "test:integration": "jest tests/integration",
+    "test:e2e": "playwright test",
     "test:coverage": "jest --coverage",
     "lint": "eslint . --max-warnings 0",
     "e2e": "playwright test"
